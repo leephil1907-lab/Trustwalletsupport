@@ -16,6 +16,7 @@ model Ticket {
   id          String       @id @default(cuid())
   reference   String       @unique
   tokenHash   String
+  supportCodeHash String?
   email       String
   wallet      String
   category    String
@@ -35,7 +36,19 @@ model TicketMessage {
   body      String   @db.Text
   createdAt DateTime @default(now())
   ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  attachments SupportAttachment[]
   @@index([ticketId, createdAt])
+}
+model SupportAttachment {
+  id        String   @id @default(cuid())
+  messageId String
+  filename  String
+  mimeType  String
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
+  message   TicketMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  @@index([messageId])
 }
 model ApiRateLimit {
   key             String   @id
