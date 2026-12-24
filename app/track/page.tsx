@@ -10,6 +10,7 @@ import {
   ShieldAlert,
   ShieldCheck,
 } from "lucide-react";
+import { useSupportSession } from "@/components/support-session-provider";
 
 type TicketDetails = {
   reference: string;
@@ -20,6 +21,7 @@ type TicketDetails = {
 };
 
 export default function TrackPage() {
+  const { setCredentials } = useSupportSession();
   const [reference, setReference] = useState("");
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
@@ -38,6 +40,7 @@ export default function TrackPage() {
       });
       const result = (await response.json()) as TicketDetails & { error?: string };
       if (!response.ok) throw new Error(result.error || "Could not retrieve ticket.");
+      setCredentials({ reference: result.reference, token: token.trim() });
       setData(result);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Request failed.");
@@ -111,7 +114,7 @@ export default function TrackPage() {
                 <Link href="/conversation" className="btn btn-primary mt-5">
                   Continue conversation <ArrowUpRight size={15} />
                 </Link>
-                <small>Use the same reference and private token on the conversation page.</small>
+                <small>Your details will carry into the conversation. If you reload first, enter the same reference and private token there.</small>
               </div>
             )}
           </div>
