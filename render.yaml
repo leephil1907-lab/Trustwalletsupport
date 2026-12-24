@@ -20,7 +20,7 @@ services:
 
 databases:
   - name: walletcare-postgres
-    plan: pro
+    plan: 2c-4g
     region: frankfurt
     databaseName: walletcare
     user: walletcare
