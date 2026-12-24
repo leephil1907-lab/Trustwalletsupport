@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   FileText,
   LoaderCircle,
@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
+import { useSupportSession } from "@/components/support-session-provider";
 
 type Attachment = {
   id: string;
@@ -39,6 +40,8 @@ function formatFileSize(size: number) {
 }
 
 export default function ConversationPage() {
+  const { credentials, setCredentials } = useSupportSession();
+  const autoOpenedRef = useRef("");
   const [reference, setReference] = useState("");
   const [token, setToken] = useState("");
   const [active, setActive] = useState(false);
@@ -72,24 +75,44 @@ export default function ConversationPage() {
     return () => window.clearInterval(timer);
   }, [active, load]);
 
+  const openConversation = useCallback(async (cleanReference: string, cleanToken: string) => {
+    const response = await fetch(`/api/tickets/${encodeURIComponent(cleanReference)}`, {
+      headers: { Authorization: `Bearer ${cleanToken}` },
+      cache: "no-store",
+    });
+    const data = (await response.json()) as TicketDetails & { error?: string };
+    if (!response.ok) throw new Error(data.error || "Check your reference and access token.");
+    autoOpenedRef.current = `${cleanReference}:${cleanToken}`;
+    setSubject(data.subject);
+    setReference(cleanReference);
+    setToken(cleanToken);
+    setMessages([]);
+    setActive(true);
+    setCredentials({ reference: cleanReference, token: cleanToken });
+  }, [setCredentials]);
+
+  useEffect(() => {
+    if (!credentials || active) return;
+    const key = `${credentials.reference}:${credentials.token}`;
+    if (autoOpenedRef.current === key) return;
+    autoOpenedRef.current = key;
+    setReference(credentials.reference);
+    setToken(credentials.token);
+    setBusy(true);
+    setError("");
+    void openConversation(credentials.reference, credentials.token)
+      .catch((caught) => {
+        setError(caught instanceof Error ? caught.message : "Could not open conversation.");
+      })
+      .finally(() => setBusy(false));
+  }, [active, credentials, openConversation]);
+
   async function open(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
     setError("");
-    const cleanReference = reference.trim();
-    const cleanToken = token.trim();
     try {
-      const response = await fetch(`/api/tickets/${encodeURIComponent(cleanReference)}`, {
-        headers: { Authorization: `Bearer ${cleanToken}` },
-        cache: "no-store",
-      });
-      const data = (await response.json()) as TicketDetails;
-      if (!response.ok) throw new Error(data.error || "Check your reference and access token.");
-      setSubject(data.subject);
-      setReference(cleanReference);
-      setToken(cleanToken);
-      setMessages([]);
-      setActive(true);
+      await openConversation(reference.trim(), token.trim());
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not open conversation.");
     } finally {

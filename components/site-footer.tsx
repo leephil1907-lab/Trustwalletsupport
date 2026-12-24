@@ -10,9 +10,9 @@ export function SiteFooter() {
           <div className="footer-brand">
             <Link href="/" className="footer-brand-link">
               <BrandMark />
-              <span>Trustwallet Support</span>
+              <span>Trust Wallet Support</span>
             </Link>
-            <p>Practical guidance for people navigating self-custody wallets. Independent, privacy-conscious, and security-first.</p>
+            <p>Get help with Trust Wallet, browse support guides, and check the latest system status.</p>
             <span className="footer-security"><ShieldCheck size={15} /> Your recovery phrase stays private</span>
           </div>
 
@@ -27,19 +27,22 @@ export function SiteFooter() {
           </div>
 
           <div>
-            <h2>Your requests</h2>
+            <h2>Resources</h2>
             <div className="footer-links">
               <Link href="/track">Track a request</Link>
               <Link href="/conversation">Your conversation</Link>
-              <a href="https://support.trustwallet.com/en/support/home" target="_blank" rel="noreferrer">
+              <a href="https://help.trustwallet.com/" target="_blank" rel="noreferrer">
                 Official Trust Wallet help <ExternalLink size={12} />
+              </a>
+              <a href="https://status.trustwallet.com/posts/dashboard" target="_blank" rel="noreferrer">
+                Trust Wallet system status <ExternalLink size={12} />
               </a>
             </div>
           </div>
         </div>
 
         <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} Trustwallet Support. Independent support resource.</span>
+          <span>© {new Date().getFullYear()} Trust Wallet Support. Independent support resource.</span>
           <span>Not affiliated with Trust Wallet. Never share your recovery phrase or private keys.</span>
         </div>
       </div>

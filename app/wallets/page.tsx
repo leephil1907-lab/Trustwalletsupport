@@ -89,7 +89,7 @@ export default function Wallets() {
         )}
 
         <div className="notice wallets-notice">
-          Wallet names and trademarks belong to their respective owners. Trustwallet Support is an independent support resource and is not affiliated with these providers.
+          Wallet names and trademarks belong to their respective owners. Trust Wallet Support is an independent support resource and is not affiliated with these providers.
         </div>
       </div>
     </section>

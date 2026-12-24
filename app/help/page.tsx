@@ -150,7 +150,7 @@ export default function HelpPage() {
           )}
         </div>
 
-        <p className="help-official">For Trust Wallet-specific official instructions, visit <a href="https://support.trustwallet.com/en/support/home" target="_blank" rel="noreferrer">support.trustwallet.com</a>.</p>
+        <p className="help-official">For Trust Wallet-specific official instructions, visit <a href="https://help.trustwallet.com/" target="_blank" rel="noreferrer">help.trustwallet.com</a>.</p>
       </div>
     </section>
   );

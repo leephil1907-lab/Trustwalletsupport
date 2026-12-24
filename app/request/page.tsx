@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowLeft,
   ArrowRight,
@@ -23,6 +23,7 @@ import {
   walletOptions,
   type WalletOption,
 } from "@/lib/support-options";
+import { useSupportSession } from "@/components/support-session-provider";
 
 type TicketResult = {
   reference: string;
@@ -32,6 +33,8 @@ type TicketResult = {
 
 function Form() {
   const params = useSearchParams();
+  const { setCredentials } = useSupportSession();
+  const reduceMotion = useReducedMotion();
   const walletParam = params.get("wallet");
   const issueParam = params.get("issue");
   const [step, setStep] = useState(1);
@@ -85,8 +88,9 @@ function Form() {
           transactionHash: transactionHash.trim() || undefined,
         }),
       });
-      const data = await response.json();
+      const data = (await response.json()) as TicketResult & { error?: string };
       if (!response.ok) throw new Error(data.error || "Unable to submit request.");
+      setCredentials({ reference: data.reference, token: data.accessToken });
       setResult(data);
       setCopied(false);
     } catch (caught) {
@@ -145,7 +149,7 @@ function Form() {
         <Link href="/conversation" className="btn btn-primary w-full mt-5">
           Open your support conversation <ArrowRight size={16} />
         </Link>
-        <p className="success-note">Use the reference and private token above to open the conversation. Keep the token private.</p>
+        <p className="success-note">Your details will carry into the conversation. If you reload before opening it, use the reference and private token above. Keep the token private.</p>
       </div>
     );
   }
@@ -158,12 +162,20 @@ function Form() {
           <span>Step {step} of 2</span>
         </div>
         <div className="request-progress-track" aria-hidden="true">
-          <motion.div animate={{ width: step === 1 ? "50%" : "100%" }} />
+          <motion.div
+            animate={{ width: step === 1 ? "50%" : "100%" }}
+            transition={{ duration: reduceMotion ? 0 : 0.3 }}
+          />
         </div>
 
         <div className="request-card">
           {step === 1 ? (
-            <motion.div key="issue" initial={{ opacity: 0, x: 15 }} animate={{ opacity: 1, x: 0 }}>
+            <motion.div
+              key="issue"
+              initial={reduceMotion ? false : { opacity: 0, x: 15 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: reduceMotion ? 0 : 0.2 }}
+            >
               <span className="eyebrow">Let’s get started</span>
               <h1>What do you need help with?</h1>
               <p>Choose your wallet and issue to route the request.</p>
@@ -207,7 +219,12 @@ function Form() {
               </button>
             </motion.div>
           ) : (
-            <motion.div key="details" initial={{ opacity: 0, x: 15 }} animate={{ opacity: 1, x: 0 }}>
+            <motion.div
+              key="details"
+              initial={reduceMotion ? false : { opacity: 0, x: 15 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: reduceMotion ? 0 : 0.2 }}
+            >
               <button type="button" onClick={() => setStep(1)} className="back-button">
                 <ArrowLeft size={14} /> Back
               </button>
@@ -280,7 +297,7 @@ function Form() {
             </motion.div>
           )}
         </div>
-        <p className="request-disclaimer">Independent support resource. For official Trust Wallet assistance, use the <a href="https://support.trustwallet.com/en/support/home" target="_blank" rel="noreferrer">official help centre</a>.</p>
+        <p className="request-disclaimer">Independent support resource. For official Trust Wallet assistance, use the <a href="https://help.trustwallet.com/" target="_blank" rel="noreferrer">official help centre</a>.</p>
       </div>
 
       <aside className="request-aside" aria-label="Support safety information">

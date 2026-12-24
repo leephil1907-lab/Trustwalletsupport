@@ -19,7 +19,7 @@ export default function SupportPage() {
             <p>Never share your recovery phrase, private key, password, or one-time code with anyone claiming to provide support.</p>
           </div>
           <a
-            href="https://support.trustwallet.com/en/support/home"
+            href="https://help.trustwallet.com/"
             target="_blank"
             rel="noreferrer"
             className="text-link mt-6"
@@ -29,7 +29,7 @@ export default function SupportPage() {
         </div>
         <SupportMenu />
         <p className="support-page-disclaimer">
-          Trustwallet Support is an independent support resource and is not affiliated with Trust Wallet.
+          Trust Wallet Support is an independent support resource and is not affiliated with Trust Wallet.
         </p>
       </div>
     </section>
