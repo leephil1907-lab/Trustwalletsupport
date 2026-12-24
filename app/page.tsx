@@ -1,1 +1,220 @@
-import Link from "next/link";import {ArrowRight,ArrowUpRight,ShieldCheck,Wallet,ArrowLeftRight,CircleDollarSign,Layers3,Coins,Image,Clock3,LifeBuoy,Zap,ExternalLink} from "lucide-react";import {Reveal} from "@/components/reveal";const topics=[{icon:Wallet,title:"Wallet setup & recovery",desc:"Install, restore, backups, device changes and wallet access.",tag:"Getting started"},{icon:ArrowLeftRight,title:"Send, receive & transfers",desc:"Pending transactions, wrong networks, missing deposits and confirmations.",tag:"Transactions"},{icon:CircleDollarSign,title:"Buy, sell & cash out",desc:"Payment providers, card purchases, limits, refunds and cash-outs.",tag:"Payments"},{icon:Coins,title:"Swaps, tokens & fees",desc:"Failed swaps, slippage, custom tokens, balances and network fees.",tag:"Assets"},{icon:Layers3,title:"Staking & rewards",desc:"Unstaking periods, reward estimates, validators and claim status.",tag:"Earn"},{icon:Image,title:"NFTs & Web3 connections",desc:"dApps, browser issues, NFT visibility and connection permissions.",tag:"Web3"}];const quick=["My transaction is pending","My balance or token is missing","I can't buy crypto","A swap failed","I need help restoring a wallet","I think I've encountered a scam"];export default function Home(){return <><section className="hero-shell"><div className="container hero-grid"><div><span className="eyebrow"><span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse"/> Independent wallet help centre</span><h1 className="hero-title mt-7">Get back to your wallet. <em>Without the runaround.</em></h1><p className="hero-copy mt-6">Straightforward guidance for Trust Wallet and other self-custody wallets. Find a fix, understand what happened, or send a support request in minutes.</p><div className="flex flex-wrap gap-3 mt-8"><Link href="/request" className="btn btn-primary">Get help now <ArrowUpRight size={16}/></Link><a href="#topics" className="btn btn-dark">Explore help topics <ArrowRight size={16}/></a></div><div className="flex flex-wrap gap-5 mt-8 text-xs text-slate-500"><span className="flex items-center gap-2"><ShieldCheck size={15} className="text-blue-600"/> Never ask for secret keys</span><span className="flex items-center gap-2"><Clock3 size={15}/> Clear next steps</span></div></div><div className="hero-art"><div className="orbit"/><div className="wallet-panel"><div className="flex items-center justify-between"><div><div className="text-xs text-blue-200/70">SUPPORT OVERVIEW</div><div className="text-xl font-bold mt-1">How can we help?</div></div><div className="h-10 w-10 rounded-xl bg-blue-300/15 grid place-items-center text-blue-300"><LifeBuoy/></div></div><div className="mt-8 mb-3 text-[11px] uppercase tracking-widest text-slate-400">Popular issues</div>{["Pending transaction","Missing token balance","Swap not completed","Wallet restoration"].map((x,i)=><div className="asset-row" key={x}><span className="flex items-center gap-3"><span className="asset-icon">{["↗","◉","⇄","⌑"][i]}</span>{x}</span><ArrowUpRight size={15} className="text-blue-300"/></div>)}<div className="mt-5 rounded-xl bg-blue-400/10 px-4 py-3 text-xs text-blue-200 flex gap-2 items-center"><ShieldCheck size={15}/> Your recovery phrase stays private.</div></div><div className="float-chip one">● Security-first guidance</div><div className="float-chip two"><Zap size={14} className="inline text-blue-600 mr-2"/> Find a next step fast</div></div></div></section><section className="py-7 bg-white border-y border-slate-100"><div className="container flex flex-wrap justify-center md:justify-between gap-5 text-xs text-slate-500"><span>Independent support resource</span><span>Trust Wallet · MetaMask · Coinbase Wallet · Phantom · Exodus</span><span>Self-custody safety comes first</span></div></section><section id="topics" className="section"><div className="container"><Reveal><span className="eyebrow">Browse by issue</span><h2 className="section-title mt-4">What do you need help with?</h2><p className="muted mt-3 max-w-xl">Choose the issue closest to yours. Each path is designed to get you to useful troubleshooting steps quickly.</p></Reveal><div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-10">{topics.map((c,i)=><Reveal key={c.title} delay={i*.05}><Link href={"/request?issue="+encodeURIComponent(c.title)} className="topic-card block h-full"><div className="topic-icon"><c.icon size={21}/></div><div className="text-[10px] uppercase tracking-[.13em] font-extrabold text-blue-700 mt-5">{c.tag}</div><h3 className="font-bold text-lg mt-1">{c.title}</h3><p className="text-sm text-slate-500 leading-6 mt-2">{c.desc}</p><div className="text-xs font-bold text-blue-700 mt-5 flex items-center gap-2">Get guidance <ArrowRight size={14}/></div></Link></Reveal>)}</div></div></section><section className="section-soft"><div className="container grid lg:grid-cols-[.8fr_1.2fr] gap-12 items-start"><Reveal><span className="eyebrow">Quick routes</span><h2 className="section-title mt-4">Start with the issue, not a long form.</h2><p className="muted mt-4 leading-7">Pick a common issue to open a focused support request. Share only information needed to understand the problem.</p><Link href="/request" className="btn btn-dark mt-7">Open support request <ArrowUpRight size={16}/></Link></Reveal><div className="bg-white rounded-3xl border border-slate-200 p-5 md:p-8"><div className="flex items-center gap-2 text-sm font-bold mb-4"><LifeBuoy size={17} className="text-blue-600"/> Common support requests</div>{quick.map((q,i)=><Link href={"/request?issue="+encodeURIComponent(q)} key={q} className="article-row text-sm font-semibold"><span className="flex items-center gap-3"><span className="text-xs text-slate-400 font-mono">0{i+1}</span>{q}</span><ArrowUpRight size={16}/></Link>)}</div></div></section><section className="section"><div className="container"><div className="rounded-[30px] bg-[#0c1830] text-white p-8 md:p-14"><div className="max-w-2xl"><span className="eyebrow">Your security matters</span><h2 className="text-3xl md:text-5xl tracking-tight font-extrabold mt-5">No legitimate support agent needs your recovery phrase.</h2><p className="text-slate-300 leading-7 mt-5">Never share your Secret Recovery Phrase, private keys, passwords or one-time codes. Do not approve a transaction just to verify your wallet. We will never ask you to connect your wallet to submit a support request.</p><a href="https://support.trustwallet.com/en/support/home" target="_blank" rel="noreferrer" className="btn btn-primary mt-7">Official Trust Wallet support <ExternalLink size={15}/></a></div></div></div></section></>}
+import Link from "next/link";
+import {
+  ArrowLeftRight,
+  ArrowRight,
+  ArrowUpRight,
+  CircleDollarSign,
+  Clock3,
+  Coins,
+  ExternalLink,
+  Image as ImageIcon,
+  Layers3,
+  LifeBuoy,
+  ShieldCheck,
+  Wallet,
+  Zap,
+} from "lucide-react";
+import { PhoneMockup } from "@/components/phone-mockup";
+import { SupportMenu } from "@/components/support-menu";
+import { quickRoutes, supportTopics } from "@/lib/support-options";
+
+const topicIcons = [Wallet, ArrowLeftRight, CircleDollarSign, Coins, Layers3, ImageIcon];
+const featuredTopics = supportTopics.filter((topic) => topic.featured);
+
+const supportSteps = [
+  {
+    number: "01",
+    title: "Choose your issue",
+    text: "Start with a guide or the category that best matches what you are experiencing.",
+  },
+  {
+    number: "02",
+    title: "Share the details",
+    text: "Tell us what happened. Never include your recovery phrase, private key, or password.",
+  },
+  {
+    number: "03",
+    title: "Follow the conversation",
+    text: "Save your private access details and return to track replies and next steps.",
+  },
+];
+
+export default function Home() {
+  return (
+    <>
+      <section className="trust-hero">
+        <div className="trust-hero-watermark" aria-hidden="true">TRUST</div>
+        <div className="container trust-hero-grid">
+          <div className="trust-hero-copy">
+            <span className="eyebrow eyebrow-on-blue">
+              <span className="eyebrow-dot" /> Independent wallet help centre
+            </span>
+            <h1>Your wallet.<br /><em>Clear answers.</em></h1>
+            <p className="trust-hero-description">
+              Straightforward guidance for Trust Wallet and other self-custody wallets.
+              Find a fix, understand what happened, or start a private support conversation.
+            </p>
+            <div className="trust-hero-actions">
+              <Link href="/request" className="btn btn-light">
+                Get support <ArrowUpRight size={17} />
+              </Link>
+              <Link href="/help" className="btn btn-ghost">
+                Browse help center <ArrowRight size={16} />
+              </Link>
+            </div>
+            <div className="hero-assurances">
+              <span><ShieldCheck size={16} /> Never ask for secret keys</span>
+              <span><Clock3 size={16} /> Clear next steps</span>
+            </div>
+          </div>
+
+          <div className="trust-devices" role="img" aria-label="Dark and light wallet app previews">
+            <PhoneMockup variant="dark" position="back" />
+            <PhoneMockup variant="light" position="front" />
+          </div>
+        </div>
+      </section>
+
+      <section className="trust-strip" aria-label="Support coverage">
+        <div className="container trust-strip-inner">
+          <span>Independent support resource</span>
+          <span>Trust Wallet · MetaMask · Coinbase Wallet · Phantom · Exodus</span>
+          <span>Self-custody safety comes first</span>
+        </div>
+      </section>
+
+      <section className="how-it-works" aria-labelledby="how-it-works-title">
+        <div className="container">
+          <div className="how-it-works-heading">
+            <span className="eyebrow">How it works</span>
+            <h2 id="how-it-works-title" className="section-title mt-4">Support that starts with your issue.</h2>
+            <p className="muted mt-3">A simple path from “I need help” to a clear next step.</p>
+          </div>
+          <div className="steps-grid">
+            {supportSteps.map((step) => (
+              <article className="step-card" key={step.number}>
+                <span className="step-number">{step.number}</span>
+                <h3>{step.title}</h3>
+                <p>{step.text}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="topics" className="section" aria-labelledby="topics-title">
+        <div className="container">
+          <div className="section-heading-row">
+            <div>
+              <span className="eyebrow">Browse by issue</span>
+              <h2 id="topics-title" className="section-title mt-4">What do you need help with?</h2>
+              <p className="muted mt-3 max-w-xl">
+                Choose the issue closest to yours. Each path is designed to get you to useful
+                troubleshooting steps quickly.
+              </p>
+            </div>
+            <Link href="/help" className="text-link">Open the help center <ArrowUpRight size={16} /></Link>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-10">
+            {featuredTopics.map((topic, index) => {
+              const Icon = topicIcons[index] ?? LifeBuoy;
+              return (
+                <Link
+                  href={"/request?issue=" + encodeURIComponent(topic.value)}
+                  key={topic.value}
+                  className="topic-card block h-full"
+                >
+                  <div className="topic-icon"><Icon size={21} /></div>
+                  <div className="topic-tag">{topic.tag}</div>
+                  <h3>{topic.label}</h3>
+                  <p>{topic.description}</p>
+                  <div className="topic-card-link">Get guidance <ArrowRight size={14} /></div>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      <section className="support-showcase" aria-labelledby="support-showcase-title">
+        <div className="container support-showcase-grid">
+          <div className="support-showcase-copy">
+            <span className="eyebrow">Support team</span>
+            <h2 id="support-showcase-title" className="section-title mt-4">Everything you need, in one place.</h2>
+            <p className="muted mt-4">
+              Read practical guides, start a focused request, or return to an existing
+              conversation. Your recovery phrase stays private at every step.
+            </p>
+            <ul className="support-benefits">
+              <li><ShieldCheck size={17} /> Security-first guidance</li>
+              <li><LifeBuoy size={17} /> A clear route to the right help</li>
+              <li><Zap size={17} /> A focused request in minutes</li>
+            </ul>
+            <Link href="/support" className="btn btn-dark mt-7">
+              Open Help &amp; Support <ArrowUpRight size={16} />
+            </Link>
+          </div>
+          <SupportMenu />
+        </div>
+      </section>
+
+      <section className="section-soft" aria-labelledby="quick-routes-title">
+        <div className="container quick-routes-grid">
+          <div>
+            <span className="eyebrow">Quick routes</span>
+            <h2 id="quick-routes-title" className="section-title mt-4">Start with the issue, not a long form.</h2>
+            <p className="muted mt-4">
+              Pick a common issue to open a focused support request. Share only information
+              needed to understand the problem.
+            </p>
+            <Link href="/request" className="btn btn-dark mt-7">
+              Open support request <ArrowUpRight size={16} />
+            </Link>
+          </div>
+          <div className="quick-routes-card">
+            <div className="quick-routes-title"><LifeBuoy size={17} /> Common support requests</div>
+            {quickRoutes.map((route, index) => (
+              <Link
+                href={"/request?issue=" + encodeURIComponent(route.topic)}
+                key={route.label}
+                className="article-row"
+              >
+                <span className="flex items-center gap-3">
+                  <span className="route-number">0{index + 1}</span>
+                  {route.label}
+                </span>
+                <ArrowUpRight size={16} />
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="section" aria-labelledby="security-title">
+        <div className="container">
+          <div className="security-callout">
+            <div className="security-callout-icon"><ShieldCheck size={28} /></div>
+            <div>
+              <span className="eyebrow eyebrow-on-dark">Your security matters</span>
+              <h2 id="security-title">No legitimate support agent needs your recovery phrase.</h2>
+              <p>
+                Never share your Secret Recovery Phrase, private keys, passwords, or one-time
+                codes. Do not approve a transaction just to verify your wallet. We will never
+                ask you to connect your wallet to submit a support request.
+              </p>
+              <a
+                href="https://support.trustwallet.com/en/support/home"
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-light mt-7"
+              >
+                Official Trust Wallet support <ExternalLink size={15} />
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}
