@@ -1,11 +1,295 @@
 "use client";
-import {useCallback,useEffect,useState} from "react";
-import {MessageCircle,Paperclip,Send,LockKeyhole,LoaderCircle,FileText,Image as ImageIcon} from "lucide-react";
-type Attachment={id?:string;filename:string;mimeType:string;size:number};type Msg={id:string;sender:string;body:string;createdAt:string;attachments?:Attachment[]};
-export default function ConversationPage(){const[reference,setReference]=useState("");const[token,setToken]=useState("");const[active,setActive]=useState(false);const[messages,setMessages]=useState<Msg[]>([]);const[body,setBody]=useState("");const[files,setFiles]=useState<FileList|null>(null);const[busy,setBusy]=useState(false);const[error,setError]=useState("");const[subject,setSubject]=useState("");
-const load=useCallback(async()=>{if(!active||!reference||!token)return;try{const r=await fetch("/api/tickets/"+encodeURIComponent(reference)+"/messages",{headers:{Authorization:"Bearer "+token},cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load conversation.");setMessages(d.messages||[]);}catch(e){setError(e instanceof Error?e.message:"Unable to load messages.");}},[active,reference,token]);
-async function open(e:React.FormEvent){e.preventDefault();setBusy(true);setError("");try{const r=await fetch("/api/tickets/"+encodeURIComponent(reference.trim()),{headers:{Authorization:"Bearer "+token.trim()},cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Check your reference and access token.");setSubject(d.subject);setReference(reference.trim());setToken(token.trim());setActive(true);}catch(e){setError(e instanceof Error?e.message:"Could not open conversation.");}finally{setBusy(false);}}
-useEffect(()=>{if(!active)return;load();const timer=setInterval(load,12000);return()=>clearInterval(timer);},[active,load]);
-async function send(e:React.FormEvent){e.preventDefault();if(!body.trim()&&!files?.length)return;setBusy(true);setError("");try{const form=new FormData();form.set("body",body);if(files)Array.from(files).forEach(f=>form.append("files",f));const r=await fetch("/api/tickets/"+encodeURIComponent(reference)+"/messages",{method:"POST",headers:{Authorization:"Bearer "+token},body:form});const d=await r.json();if(!r.ok)throw new Error(d.error||"Message failed.");setBody("");setFiles(null);const input=document.getElementById("conversation-files") as HTMLInputElement|null;if(input)input.value="";await load();}catch(e){setError(e instanceof Error?e.message:"Message failed.");}finally{setBusy(false);}}
-async function download(id:string,name:string){try{const r=await fetch("/api/tickets/"+encodeURIComponent(reference)+"/attachments/"+id,{headers:{Authorization:"Bearer "+token}});if(!r.ok)throw new Error("Download unavailable.");const url=URL.createObjectURL(await r.blob());const a=document.createElement("a");a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}catch(e){setError(e instanceof Error?e.message:"Download failed.");}}
-return <section className="section"><div className="container max-w-3xl"><span className="eyebrow">Private support conversation</span><h1 className="section-title mt-4">Talk to support.</h1><p className="muted mt-3">Send messages, screenshots and documents. Your conversation is private to this ticket.</p>{!active?<form onSubmit={open} className="bg-white border border-slate-200 rounded-3xl p-6 md:p-8 mt-8 grid gap-4"><label className="text-sm font-bold">Support reference<input className="form-field mt-2" required value={reference} onChange={e=>setReference(e.target.value)} placeholder="TWS-XXXXXXXXXX"/></label><label className="text-sm font-bold">Private access token<input className="form-field mt-2 font-mono text-xs" required value={token} onChange={e=>setToken(e.target.value)} placeholder="Paste the token provided when you opened the request"/></label><button className="btn btn-primary w-full" disabled={busy}>{busy?<LoaderCircle className="animate-spin"/>:<MessageCircle size={16}/>} Open conversation</button><p className="text-xs text-slate-500 flex gap-2"><LockKeyhole size={14}/> Your access token works like a password. Keep it private.</p></form>:<div className="bg-white border border-slate-200 rounded-3xl mt-8 overflow-hidden"><div className="bg-[#101d18] text-white p-5 md:p-6"><div className="text-xs uppercase tracking-widest text-blue-300">Support conversation</div><h2 className="font-bold text-xl mt-2">{subject}</h2><div className="text-xs text-slate-300 mt-2">{reference} · Messages refresh automatically</div></div><div className="p-4 md:p-6 bg-slate-50 min-h-64 max-h-[520px] overflow-y-auto space-y-4">{messages.map(m=><div key={m.id} className={"max-w-[88%] rounded-2xl p-4 "+(m.sender==="STAFF"?"bg-white border border-blue-100 mr-auto":"bg-blue-100 ml-auto")}><div className="text-[10px] font-extrabold uppercase tracking-widest text-slate-500 mb-2">{m.sender==="STAFF"?"Support team":"You"}</div><p className="text-sm whitespace-pre-wrap leading-6">{m.body}</p>{m.attachments?.map((a,i)=><button key={a.id||i} onClick={()=>a.id&&download(a.id,a.filename)} className="flex items-center gap-2 text-xs font-semibold underline mt-3"><FileText size={14}/>{a.filename} · {(a.size/1024).toFixed(0)} KB</button>)}<div className="text-[10px] text-slate-400 mt-3">{new Date(m.createdAt).toLocaleString()}</div></div>)}{!messages.length&&<p className="text-sm text-slate-500 text-center py-10">Your conversation is ready. Send a message below.</p>}</div><form onSubmit={send} className="p-4 md:p-6 border-t border-slate-100"><textarea className="form-field min-h-28 resize-y" maxLength={8000} value={body} onChange={e=>setBody(e.target.value)} placeholder="Write a message to the support team…"/><div className="flex flex-wrap items-center justify-between gap-3 mt-3"><label className="btn bg-slate-100 text-slate-700 cursor-pointer"><Paperclip size={15}/> Add screenshot or file<input id="conversation-files" type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,text/plain,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="hidden" onChange={e=>setFiles(e.target.files)}/></label><button className="btn btn-primary" disabled={busy}>{busy?<LoaderCircle size={16} className="animate-spin"/>:<Send size={15}/>} Send message</button></div>{files?.length?<p className="text-xs text-slate-500 mt-3">{Array.from(files).map(f=>f.name).join(" · ")} (max 4 files, 5 MB each)</p>:null}<p className="text-[11px] text-slate-400 mt-3">Images, PDF, TXT, CSV and DOCX. Never upload recovery phrases, private keys or passwords.</p></form></div>}{error&&<p role="alert" className="text-sm text-red-600 mt-4">{error}</p>}</div></section>}
+
+import { useCallback, useEffect, useState } from "react";
+import {
+  FileText,
+  LoaderCircle,
+  LockKeyhole,
+  MessageCircle,
+  Paperclip,
+  Send,
+  ShieldAlert,
+  ShieldCheck,
+  X,
+} from "lucide-react";
+
+type Attachment = {
+  id: string;
+  filename: string;
+  mimeType: string;
+  size: number;
+};
+
+type Message = {
+  id: string;
+  sender: string;
+  body: string;
+  createdAt: string;
+  attachments?: Attachment[];
+};
+
+type TicketDetails = {
+  subject: string;
+  error?: string;
+};
+
+function formatFileSize(size: number) {
+  if (size >= 1024 * 1024) return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+  return `${Math.max(1, Math.round(size / 1024))} KB`;
+}
+
+export default function ConversationPage() {
+  const [reference, setReference] = useState("");
+  const [token, setToken] = useState("");
+  const [active, setActive] = useState(false);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [body, setBody] = useState("");
+  const [files, setFiles] = useState<FileList | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [subject, setSubject] = useState("");
+
+  const load = useCallback(async () => {
+    if (!active || !reference || !token) return;
+    try {
+      const response = await fetch(`/api/tickets/${encodeURIComponent(reference)}/messages`, {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      });
+      const data = (await response.json()) as { messages?: Message[]; error?: string };
+      if (!response.ok) throw new Error(data.error || "Unable to load conversation.");
+      setMessages(data.messages ?? []);
+      setError("");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Unable to load messages.");
+    }
+  }, [active, reference, token]);
+
+  useEffect(() => {
+    if (!active) return;
+    void load();
+    const timer = window.setInterval(() => void load(), 12000);
+    return () => window.clearInterval(timer);
+  }, [active, load]);
+
+  async function open(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    const cleanReference = reference.trim();
+    const cleanToken = token.trim();
+    try {
+      const response = await fetch(`/api/tickets/${encodeURIComponent(cleanReference)}`, {
+        headers: { Authorization: `Bearer ${cleanToken}` },
+        cache: "no-store",
+      });
+      const data = (await response.json()) as TicketDetails;
+      if (!response.ok) throw new Error(data.error || "Check your reference and access token.");
+      setSubject(data.subject);
+      setReference(cleanReference);
+      setToken(cleanToken);
+      setMessages([]);
+      setActive(true);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not open conversation.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function send(event: React.FormEvent) {
+    event.preventDefault();
+    if (!body.trim() && !files?.length) return;
+    setBusy(true);
+    setError("");
+    try {
+      const form = new FormData();
+      form.set("body", body);
+      if (files) Array.from(files).forEach((file) => form.append("files", file));
+      const response = await fetch(`/api/tickets/${encodeURIComponent(reference)}/messages`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: form,
+      });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(data.error || "Message failed.");
+      setBody("");
+      setFiles(null);
+      const input = document.getElementById("conversation-files") as HTMLInputElement | null;
+      if (input) input.value = "";
+      await load();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Message failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function download(id: string, name: string) {
+    try {
+      const response = await fetch(`/api/tickets/${encodeURIComponent(reference)}/attachments/${id}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) throw new Error("Download unavailable.");
+      const url = URL.createObjectURL(await response.blob());
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = name;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Download failed.");
+    }
+  }
+
+  const selectedFiles = files ? Array.from(files) : [];
+
+  return (
+    <section className="section request-page conversation-page">
+      <div className="container">
+        <div className="request-layout">
+          <div className="request-main">
+            {!active ? (
+              <div className="request-card access-card">
+                <span className="eyebrow">Private support conversation</span>
+                <h1>Talk to support.</h1>
+                <p>Send messages, screenshots, and documents. Your conversation is private to this ticket.</p>
+                <form onSubmit={open} className="request-form">
+                  <div className="field-group">
+                    <label htmlFor="conversation-reference">Support reference</label>
+                    <input
+                      id="conversation-reference"
+                      className="form-field font-mono"
+                      required
+                      value={reference}
+                      onChange={(event) => setReference(event.target.value)}
+                      placeholder="TWS-XXXXXXXXXX"
+                      autoComplete="off"
+                      spellCheck={false}
+                    />
+                  </div>
+                  <div className="field-group">
+                    <label htmlFor="conversation-token">Private access token</label>
+                    <input
+                      id="conversation-token"
+                      className="form-field font-mono"
+                      required
+                      value={token}
+                      onChange={(event) => setToken(event.target.value)}
+                      placeholder="Paste the token provided when you opened the request"
+                      autoComplete="off"
+                      spellCheck={false}
+                    />
+                  </div>
+                  <div className="notice security-notice">
+                    <LockKeyhole size={18} />
+                    <span>Your access token works like a password. Keep it private and never post it publicly.</span>
+                  </div>
+                  {error && <p role="alert" className="form-error">{error}</p>}
+                  <button className="btn btn-primary w-full mt-5" disabled={busy} type="submit">
+                    {busy ? <LoaderCircle className="animate-spin" size={17} /> : <MessageCircle size={17} />}
+                    {busy ? "Opening conversation…" : "Open conversation"}
+                  </button>
+                </form>
+              </div>
+            ) : (
+              <div className="conversation-shell">
+                <div className="conversation-header">
+                  <div>
+                    <span className="conversation-kicker">Support conversation</span>
+                    <h1>{subject || "Support conversation"}</h1>
+                    <p>{reference} · Messages refresh automatically</p>
+                  </div>
+                  <button type="button" className="conversation-close" onClick={() => setActive(false)} aria-label="Close conversation">
+                    <X size={18} />
+                  </button>
+                </div>
+
+                <div className="conversation-messages">
+                  {messages.map((message) => (
+                    <article key={message.id} className={`conversation-message ${message.sender === "STAFF" ? "support" : "customer"}`}>
+                      <div className="conversation-message-sender">{message.sender === "STAFF" ? "Support team" : "You"}</div>
+                      <p>{message.body}</p>
+                      {message.attachments?.map((attachment) => (
+                        <button type="button" key={attachment.id} onClick={() => void download(attachment.id, attachment.filename)} className="conversation-attachment">
+                          <FileText size={14} />
+                          <span>{attachment.filename} · {formatFileSize(attachment.size)}</span>
+                        </button>
+                      ))}
+                      <time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString()}</time>
+                    </article>
+                  ))}
+                  {messages.length === 0 && <p className="conversation-empty">Your conversation is ready. Send a message below.</p>}
+                </div>
+
+                <form onSubmit={send} className="conversation-composer">
+                  <label htmlFor="conversation-body">Write a message</label>
+                  <textarea
+                    id="conversation-body"
+                    className="form-field"
+                    maxLength={8000}
+                    value={body}
+                    onChange={(event) => setBody(event.target.value)}
+                    placeholder="Write a message to the support team…"
+                  />
+                  <div className="conversation-composer-actions">
+                    <label
+                      htmlFor="conversation-files"
+                      className="btn conversation-file-button"
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          document.getElementById("conversation-files")?.click();
+                        }
+                      }}
+                    >
+                      <Paperclip size={15} /> Add screenshot or file
+                    </label>
+                    <input
+                      id="conversation-files"
+                      type="file"
+                      multiple
+                      accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,text/plain,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                      className="conversation-file-input"
+                      onChange={(event) => setFiles(event.target.files)}
+                    />
+                    <button className="btn btn-primary" disabled={busy || (!body.trim() && !selectedFiles.length)} type="submit">
+                      {busy ? <LoaderCircle size={15} className="animate-spin" /> : <Send size={15} />}
+                      Send message
+                    </button>
+                  </div>
+                  {selectedFiles.length > 0 && (
+                    <p className="conversation-file-list">{selectedFiles.map((file) => `${file.name} (${formatFileSize(file.size)})`).join(" · ")}</p>
+                  )}
+                  <p className="conversation-file-help">Images, PDF, TXT, CSV and DOCX. Maximum 4 files, 5 MB each. Never upload recovery phrases, private keys, or passwords.</p>
+                </form>
+              </div>
+            )}
+            {error && active && <p role="alert" className="form-error conversation-error">{error}</p>}
+          </div>
+
+          <aside className="request-aside" aria-label="Conversation safety information">
+            <div className="request-aside-card aside-security">
+              <div className="aside-icon"><ShieldCheck size={20} /></div>
+              <h2>Your conversation is private</h2>
+              <p>Only use the reference and token provided with your request. Support will never ask for your recovery phrase or private key.</p>
+            </div>
+            <div className="request-aside-card">
+              <div className="aside-icon"><ShieldAlert size={20} /></div>
+              <h2>Before you send</h2>
+              <ol className="aside-steps">
+                <li><span>1</span>Remove any secrets or one-time codes.</li>
+                <li><span>2</span>Use public transaction IDs instead of wallet credentials.</li>
+                <li><span>3</span>Keep your access token for future visits.</li>
+              </ol>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+  );
+}

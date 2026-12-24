@@ -1,14 +1,297 @@
 "use client";
-import {useCallback,useEffect,useState} from "react";
-import {LockKeyhole,LogOut,Send,LoaderCircle,Paperclip,RefreshCw,FileText} from "lucide-react";
-type Msg={id:string;sender:string;body:string;createdAt:string;attachments:{id:string;filename:string;mimeType:string;size:number}[]};type Ticket={reference:string;email:string;wallet:string;category:string;subject:string;status:string;createdAt:string;updatedAt:string;messages:Msg[]};
-export default function AdminPage(){const[password,setPassword]=useState("");const[logged,setLogged]=useState(false);const[tickets,setTickets]=useState<Ticket[]>([]);const[selected,setSelected]=useState("");const[reply,setReply]=useState("");const[busy,setBusy]=useState(false);const[error,setError]=useState("");
-const load=useCallback(async()=>{const r=await fetch("/api/admin/tickets",{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not load inbox.");setTickets(d.tickets||[]);setSelected(current=>current||d.tickets?.[0]?.reference||"");},[]);
-useEffect(()=>{if(!logged)return;load().catch(e=>setError(e.message));const timer=setInterval(()=>load().catch(()=>{}),15000);return()=>clearInterval(timer);},[logged,load]);
-async function login(e:React.FormEvent){e.preventDefault();setBusy(true);setError("");try{const r=await fetch("/api/admin/session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Sign-in failed.");setLogged(true);setPassword("");}catch(e){setError(e instanceof Error?e.message:"Sign-in failed.");}finally{setBusy(false);}}
-async function send(e:React.FormEvent){e.preventDefault();if(!reply.trim()||!selected)return;setBusy(true);setError("");try{const r=await fetch("/api/admin/tickets/"+encodeURIComponent(selected)+"/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({body:reply})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Reply failed.");setReply("");await load();}catch(e){setError(e instanceof Error?e.message:"Reply failed.");}finally{setBusy(false);}}
-async function status(value:string){if(!selected)return;try{const r=await fetch("/api/admin/tickets",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({reference:selected,status:value})});const d=await r.json();if(!r.ok)throw new Error(d.error);await load();}catch(e){setError(e instanceof Error?e.message:"Status update failed.");}}
-async function logout(){await fetch("/api/admin/session",{method:"DELETE"});setLogged(false);setTickets([]);setSelected("");}
-async function download(id:string,name:string){try{const r=await fetch("/api/tickets/"+encodeURIComponent(selected)+"/attachments/"+id);if(!r.ok)throw new Error("Download failed.");const u=URL.createObjectURL(await r.blob());const a=document.createElement("a");a.href=u;a.download=name;a.click();URL.revokeObjectURL(u);}catch(e){setError(e instanceof Error?e.message:"Download failed.");}}
-const active=tickets.find(t=>t.reference===selected);
-return <section className="section"><div className="container"><div className="flex items-center justify-between gap-4"><div><span className="eyebrow">Staff workspace</span><h1 className="section-title mt-4">Support inbox.</h1><p className="muted mt-2">Private customer conversations and ticket management.</p></div>{logged&&<button onClick={logout} className="btn bg-white border border-slate-200"><LogOut size={15}/> Sign out</button>}</div>{!logged?<form onSubmit={login} className="max-w-md bg-white border border-slate-200 rounded-3xl p-7 mt-9"><div className="topic-icon"><LockKeyhole/></div><h2 className="text-xl font-bold mt-5">Staff sign-in</h2><p className="text-sm text-slate-500 mt-2">This area is restricted to authorized support staff.</p><input type="password" autoComplete="current-password" required className="form-field mt-6" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Staff password"/><button className="btn btn-primary w-full mt-4" disabled={busy}>{busy?<LoaderCircle className="animate-spin"/>:"Sign in securely"}</button></form>:<div className="grid lg:grid-cols-[350px_1fr] gap-5 mt-8"><aside className="bg-white border border-slate-200 rounded-2xl p-3 h-fit"><div className="flex items-center justify-between px-2 py-2"><b className="text-sm">Inbox ({tickets.length})</b><button onClick={()=>load().catch(e=>setError(e.message))} aria-label="Refresh inbox"><RefreshCw size={15}/></button></div>{tickets.map(t=><button key={t.reference} onClick={()=>setSelected(t.reference)} className={"w-full text-left p-3 rounded-xl border-b border-slate-100 "+(selected===t.reference?"bg-blue-50":"hover:bg-slate-50")}><div className="text-[10px] font-mono text-slate-400">{t.reference}</div><div className="font-bold text-sm mt-1">{t.subject}</div><div className="text-xs text-slate-500 mt-1">{t.email}</div><div className="text-[10px] text-blue-700 mt-2">{t.status.replaceAll("_"," ")}</div></button>)}</aside><div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">{active?<><div className="p-5 border-b border-slate-100 flex flex-wrap items-start justify-between gap-3"><div><div className="text-xs font-mono text-slate-400">{active.reference} · {active.wallet}</div><h2 className="font-extrabold text-xl mt-2">{active.subject}</h2><p className="text-xs text-slate-500 mt-1">{active.email} · {active.category}</p></div><select className="form-field !w-auto text-xs" value={active.status} onChange={e=>status(e.target.value)}>{["OPEN","IN_PROGRESS","WAITING_ON_CUSTOMER","RESOLVED","CLOSED"].map(s=><option key={s}>{s}</option>)}</select></div><div className="p-5 bg-slate-50 space-y-4 max-h-[520px] overflow-y-auto">{active.messages.map(m=><div key={m.id} className={"rounded-2xl p-4 max-w-[90%] "+(m.sender==="STAFF"?"bg-blue-100 ml-auto":"bg-white border border-slate-100")}><div className="text-[10px] uppercase tracking-widest text-slate-500 font-bold mb-2">{m.sender==="STAFF"?"You / Support":"Customer"}</div><p className="text-sm whitespace-pre-wrap leading-6">{m.body}</p>{m.attachments?.map(a=><button key={a.id} onClick={()=>download(a.id,a.filename)} className="flex gap-2 items-center underline text-xs mt-3"><FileText size={14}/>{a.filename}</button>)}<div className="text-[10px] text-slate-400 mt-2">{new Date(m.createdAt).toLocaleString()}</div></div>)}</div><form onSubmit={send} className="p-5 border-t border-slate-100"><textarea className="form-field min-h-28" maxLength={8000} value={reply} onChange={e=>setReply(e.target.value)} placeholder="Write a reply to the customer…"/><div className="flex justify-end mt-3"><button className="btn btn-primary" disabled={busy||!reply.trim()}>{busy?<LoaderCircle size={15} className="animate-spin"/>:<Send size={15}/>} Send reply</button></div></form></>:<div className="p-16 text-center text-sm text-slate-500">Select a support request from the inbox.</div>}</div></div>}{error&&<p role="alert" className="text-sm text-red-600 mt-5">{error}</p>}</div></section>}
+
+import { useCallback, useEffect, useState } from "react";
+import {
+  FileText,
+  LoaderCircle,
+  LockKeyhole,
+  LogOut,
+  RefreshCw,
+  Send,
+} from "lucide-react";
+
+type Message = {
+  id: string;
+  sender: string;
+  body: string;
+  createdAt: string;
+  attachments: { id: string; filename: string; mimeType: string; size: number }[];
+};
+
+type Ticket = {
+  reference: string;
+  email: string;
+  wallet: string;
+  category: string;
+  subject: string;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+  messages: Message[];
+};
+
+const statuses = ["OPEN", "IN_PROGRESS", "WAITING_ON_CUSTOMER", "RESOLVED", "CLOSED"];
+
+export default function AdminPage() {
+  const [password, setPassword] = useState("");
+  const [logged, setLogged] = useState(false);
+  const [sessionChecked, setSessionChecked] = useState(false);
+  const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [selected, setSelected] = useState("");
+  const [reply, setReply] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    const response = await fetch("/api/admin/tickets", { cache: "no-store" });
+    const data = (await response.json()) as { tickets?: Ticket[]; error?: string };
+    if (!response.ok) {
+      if (response.status === 401) setLogged(false);
+      throw new Error(data.error || "Could not load inbox.");
+    }
+    const nextTickets = data.tickets ?? [];
+    setTickets(nextTickets);
+    setSelected((current) =>
+      nextTickets.some((ticket) => ticket.reference === current)
+        ? current
+        : nextTickets[0]?.reference ?? "",
+    );
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    load()
+      .then(() => { if (active) setLogged(true); })
+      .catch(() => { if (active) setLogged(false); })
+      .finally(() => { if (active) setSessionChecked(true); });
+    return () => { active = false; };
+  }, [load]);
+
+  useEffect(() => {
+    if (!logged) return;
+    const timer = window.setInterval(() => {
+      load().catch((caught) => {
+        setError(caught instanceof Error ? caught.message : "Could not refresh inbox.");
+      });
+    }, 15000);
+    return () => window.clearInterval(timer);
+  }, [logged, load]);
+
+  async function login(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/admin/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(data.error || "Sign-in failed.");
+      setLogged(true);
+      setPassword("");
+      await load();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Sign-in failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function send(event: React.FormEvent) {
+    event.preventDefault();
+    if (!reply.trim() || !selected) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/admin/tickets/${encodeURIComponent(selected)}/messages`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ body: reply }),
+      });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(data.error || "Reply failed.");
+      setReply("");
+      await load();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Reply failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function updateStatus(value: string) {
+    if (!selected) return;
+    setError("");
+    try {
+      const response = await fetch("/api/admin/tickets", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reference: selected, status: value }),
+      });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(data.error || "Status update failed.");
+      await load();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Status update failed.");
+    }
+  }
+
+  async function logout() {
+    await fetch("/api/admin/session", { method: "DELETE" });
+    setLogged(false);
+    setTickets([]);
+    setSelected("");
+    setError("");
+  }
+
+  async function download(id: string, name: string) {
+    try {
+      const response = await fetch(`/api/tickets/${encodeURIComponent(selected)}/attachments/${id}`);
+      if (!response.ok) throw new Error("Download failed.");
+      const url = URL.createObjectURL(await response.blob());
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = name;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Download failed.");
+    }
+  }
+
+  const activeTicket = tickets.find((ticket) => ticket.reference === selected);
+
+  return (
+    <section className="section admin-page">
+      <div className="container">
+        <div className="admin-header">
+          <div>
+            <span className="eyebrow">Staff workspace</span>
+            <h1 className="section-title mt-4">Support inbox.</h1>
+            <p className="muted mt-2">Private customer conversations and ticket management.</p>
+          </div>
+          {logged && (
+            <button type="button" onClick={logout} className="btn admin-signout">
+              <LogOut size={15} /> Sign out
+            </button>
+          )}
+        </div>
+
+        {!sessionChecked ? (
+          <div className="admin-loading"><LoaderCircle className="animate-spin" size={20} /> Checking staff session…</div>
+        ) : !logged ? (
+          <form onSubmit={login} className="admin-login">
+            <div className="topic-icon"><LockKeyhole /></div>
+            <h2>Staff sign-in</h2>
+            <p>This area is restricted to authorized support staff.</p>
+            <div className="field-group">
+              <label htmlFor="staff-password">Staff password</label>
+              <input
+                id="staff-password"
+                type="password"
+                autoComplete="current-password"
+                required
+                className="form-field"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="Enter your staff password"
+              />
+            </div>
+            <button className="btn btn-primary w-full mt-5" disabled={busy} type="submit">
+              {busy ? <LoaderCircle className="animate-spin" size={17} /> : <LockKeyhole size={16} />}
+              {busy ? "Signing in…" : "Sign in securely"}
+            </button>
+          </form>
+        ) : (
+          <div className="admin-grid">
+            <aside className="admin-inbox" aria-label="Support tickets">
+              <div className="admin-inbox-header">
+                <strong>Inbox ({tickets.length})</strong>
+                <button type="button" onClick={() => load().catch((caught) => setError(caught.message))} aria-label="Refresh inbox">
+                  <RefreshCw size={15} />
+                </button>
+              </div>
+              {tickets.length === 0 && <p className="admin-empty">No support requests yet.</p>}
+              {tickets.map((ticket) => (
+                <button
+                  type="button"
+                  key={ticket.reference}
+                  aria-pressed={selected === ticket.reference}
+                  onClick={() => setSelected(ticket.reference)}
+                  className={`admin-ticket${selected === ticket.reference ? " selected" : ""}`}
+                >
+                  <span className="admin-ticket-reference">{ticket.reference}</span>
+                  <strong>{ticket.subject}</strong>
+                  <span className="admin-ticket-email">{ticket.email}</span>
+                  <span className="admin-ticket-status">{ticket.status.replaceAll("_", " ")}</span>
+                </button>
+              ))}
+            </aside>
+
+            <div className="admin-conversation">
+              {activeTicket ? (
+                <>
+                  <div className="admin-ticket-header">
+                    <div>
+                      <div className="admin-ticket-reference">{activeTicket.reference} · {activeTicket.wallet}</div>
+                      <h2>{activeTicket.subject}</h2>
+                      <p>{activeTicket.email} · {activeTicket.category}</p>
+                    </div>
+                    <select
+                      aria-label="Ticket status"
+                      className="form-field admin-status"
+                      value={activeTicket.status}
+                      onChange={(event) => void updateStatus(event.target.value)}
+                    >
+                      {statuses.map((status) => <option key={status}>{status}</option>)}
+                    </select>
+                  </div>
+
+                  <div className="admin-messages">
+                    {activeTicket.messages.map((message) => (
+                      <article key={message.id} className={`admin-message ${message.sender === "STAFF" ? "staff" : "customer"}`}>
+                        <div className="admin-message-sender">{message.sender === "STAFF" ? "You / Support" : "Customer"}</div>
+                        <p>{message.body}</p>
+                        {message.attachments?.map((attachment) => (
+                          <button type="button" key={attachment.id} onClick={() => void download(attachment.id, attachment.filename)} className="admin-attachment">
+                            <FileText size={14} /> {attachment.filename}
+                          </button>
+                        ))}
+                        <time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString()}</time>
+                      </article>
+                    ))}
+                  </div>
+
+                  <form onSubmit={send} className="admin-reply">
+                    <label htmlFor="admin-reply">Write a reply</label>
+                    <textarea
+                      id="admin-reply"
+                      className="form-field"
+                      maxLength={8000}
+                      value={reply}
+                      onChange={(event) => setReply(event.target.value)}
+                      placeholder="Write a reply to the customer…"
+                    />
+                    <div className="admin-reply-actions">
+                      <button className="btn btn-primary" disabled={busy || !reply.trim()} type="submit">
+                        {busy ? <LoaderCircle size={15} className="animate-spin" /> : <Send size={15} />}
+                        Send reply
+                      </button>
+                    </div>
+                  </form>
+                </>
+              ) : (
+                <div className="admin-empty admin-empty-large">Select a support request from the inbox.</div>
+              )}
+            </div>
+          </div>
+        )}
+        {error && <p role="alert" className="form-error admin-error">{error}</p>}
+      </div>
+    </section>
+  );
+}

@@ -1,8 +1,105 @@
 "use client";
+
 import Link from "next/link";
-import {useState} from "react";
-import {AnimatePresence,motion} from "framer-motion";
-import {ArrowUpRight,Menu,X} from "lucide-react";
-import {BrandMark} from "@/components/brand-logo";
-const links=[["Help & Support","/support"],["Help Center","/help"],["Conversation","/conversation"],["Track request","/track"]];
-export function SiteNav(){const[open,setOpen]=useState(false);return <header className="site-header"><div className="container h-full flex items-center justify-between"><Link href="/" className="flex items-center gap-3" onClick={()=>setOpen(false)}><BrandMark/><span className="font-extrabold tracking-tight text-[17px]">Trustwalletsupport<span className="text-blue-600">.</span><span className="block text-[9px] tracking-[.16em] uppercase text-slate-500 font-bold -mt-1">Help & Support</span></span></Link><nav className="hidden md:flex items-center gap-7">{links.map(([label,href])=><Link className="nav-link" href={href} key={href}>{label}</Link>)}</nav><Link href="/request" className="btn btn-primary hidden md:inline-flex">Get support <ArrowUpRight size={15}/></Link><button className="md:hidden p-2 rounded-xl border border-slate-200" aria-label="Toggle navigation" onClick={()=>setOpen(!open)}>{open?<X/>:<Menu/>}</button></div><AnimatePresence>{open&&<motion.nav initial={{height:0,opacity:0}} animate={{height:"auto",opacity:1}} exit={{height:0,opacity:0}} className="md:hidden overflow-hidden bg-white border-b"><div className="container py-4 grid gap-1">{links.map(([label,href])=><Link onClick={()=>setOpen(false)} className="py-3 text-sm font-semibold" href={href} key={href}>{label}</Link>)}<Link onClick={()=>setOpen(false)} href="/request" className="btn btn-primary mt-2">Submit a request</Link></div></motion.nav>}</AnimatePresence></header>}
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowUpRight, Menu, X } from "lucide-react";
+import { BrandMark } from "@/components/brand-logo";
+
+const links = [
+  ["Support", "/support"],
+  ["Help Center", "/help"],
+  ["Wallets", "/wallets"],
+  ["Conversation", "/conversation"],
+  ["Track request", "/track"],
+];
+
+export function SiteNav() {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!open) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [open]);
+
+  return (
+    <header className="site-header">
+      <div className="container h-full flex items-center justify-between">
+        <Link href="/" className="brand-link" onClick={() => setOpen(false)}>
+          <BrandMark />
+          <span className="brand-name">
+            Trustwallet Support
+            <span className="brand-subtitle">Support team</span>
+          </span>
+        </Link>
+
+        <nav className="hidden lg:flex items-center gap-6" aria-label="Main navigation">
+          {links.map(([label, href]) => (
+            <Link
+              className={`nav-link${pathname === href ? " active" : ""}`}
+              href={href}
+              key={href}
+              aria-current={pathname === href ? "page" : undefined}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+
+        <Link href="/request" className={`btn btn-primary hidden lg:inline-flex${pathname === "/request" ? " active" : ""}`}>
+          Get support <ArrowUpRight size={15} />
+        </Link>
+        <button
+          type="button"
+          className="lg:hidden menu-toggle"
+          aria-label={open ? "Close navigation" : "Open navigation"}
+          aria-expanded={open}
+          aria-controls="mobile-navigation"
+          onClick={() => setOpen(!open)}
+        >
+          {open ? <X /> : <Menu />}
+        </button>
+      </div>
+
+      <AnimatePresence>
+        {open && (
+          <motion.nav
+            id="mobile-navigation"
+            aria-label="Mobile navigation"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            className="lg:hidden overflow-hidden bg-white border-b"
+          >
+            <div className="container py-4 grid gap-1">
+              {links.map(([label, href]) => (
+                <Link
+                  onClick={() => setOpen(false)}
+                  className={`mobile-nav-link${pathname === href ? " active" : ""}`}
+                  href={href}
+                  key={href}
+                  aria-current={pathname === href ? "page" : undefined}
+                >
+                  {label}
+                </Link>
+              ))}
+              <Link onClick={() => setOpen(false)} href="/request" className="btn btn-primary mt-3">
+                Submit a request <ArrowUpRight size={15} />
+              </Link>
+            </div>
+          </motion.nav>
+        )}
+      </AnimatePresence>
+    </header>
+  );
+}

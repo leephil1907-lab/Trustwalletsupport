@@ -1,4 +1,139 @@
 "use client";
-import {useState} from "react";
-import {Search,LoaderCircle,ShieldCheck} from "lucide-react";
-export default function TrackPage(){const[reference,setReference]=useState("");const[token,setToken]=useState("");const[busy,setBusy]=useState(false);const[error,setError]=useState("");const[data,setData]=useState<Record<string,string>|null>(null);async function lookup(e:React.FormEvent){e.preventDefault();setBusy(true);setError("");setData(null);try{const r=await fetch("/api/tickets/"+encodeURIComponent(reference.trim()),{headers:{Authorization:"Bearer "+token.trim()},cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not retrieve ticket.");setData(d)}catch(e){setError(e instanceof Error?e.message:"Request failed.")}finally{setBusy(false)}}return <section className="section"><div className="container max-w-xl"><span className="eyebrow">Ticket tracking</span><h1 className="section-title mt-4">Check your request.</h1><p className="muted mt-3">Enter the reference and private access token shown when you submitted your request.</p><form onSubmit={lookup} className="bg-white border border-slate-200 rounded-3xl p-6 md:p-8 mt-8 grid gap-4"><label className="text-sm font-bold">Ticket reference<input required className="form-field mt-2" value={reference} onChange={e=>setReference(e.target.value)} placeholder="TWS-XXXXXXXXXX"/></label><label className="text-sm font-bold">Private access token<input required className="form-field mt-2 font-mono text-xs" value={token} onChange={e=>setToken(e.target.value)} placeholder="Paste your private token"/></label><button disabled={busy} className="btn btn-primary w-full">{busy?<><LoaderCircle size={16} className="animate-spin"/> Checking</>:<><Search size={16}/> Check status</>}</button>{error&&<p role="alert" className="text-sm text-red-600">{error}</p>}</form>{data&&<div className="bg-white border border-blue-200 rounded-2xl p-6 mt-5"><div className="flex items-center gap-2 text-blue-700 text-sm font-bold"><ShieldCheck size={17}/> Private ticket details</div><h2 className="font-extrabold text-xl mt-4">{data.subject}</h2><p className="text-xs text-slate-500 mt-1">{data.reference} · {data.wallet}</p><div className="mt-5 inline-flex rounded-full bg-blue-50 text-blue-800 px-3 py-1 text-xs font-bold">{data.status?.replaceAll("_"," ")}</div><a href="/conversation" className="btn btn-primary mt-5">Continue conversation</a><p className="text-xs text-slate-500 mt-4">Submitted: {data.createdAt?new Date(data.createdAt).toLocaleString():"—"}</p></div>}<p className="text-xs text-slate-500 mt-6">Your access token is private. Do not send it to anyone except when you intend to share access to this ticket.</p></div></section>}
+
+import Link from "next/link";
+import { useState } from "react";
+import {
+  ArrowUpRight,
+  LoaderCircle,
+  LockKeyhole,
+  Search,
+  ShieldAlert,
+  ShieldCheck,
+} from "lucide-react";
+
+type TicketDetails = {
+  reference: string;
+  subject: string;
+  wallet: string;
+  status: string;
+  createdAt: string;
+};
+
+export default function TrackPage() {
+  const [reference, setReference] = useState("");
+  const [token, setToken] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [data, setData] = useState<TicketDetails | null>(null);
+
+  async function lookup(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setData(null);
+    try {
+      const response = await fetch(`/api/tickets/${encodeURIComponent(reference.trim())}`, {
+        headers: { Authorization: `Bearer ${token.trim()}` },
+        cache: "no-store",
+      });
+      const result = (await response.json()) as TicketDetails & { error?: string };
+      if (!response.ok) throw new Error(result.error || "Could not retrieve ticket.");
+      setData(result);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Request failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="section request-page access-page">
+      <div className="container">
+        <div className="request-layout">
+          <div className="request-main">
+            <div className="request-card access-card">
+              <span className="eyebrow">Ticket tracking</span>
+              <h1>Check your request.</h1>
+              <p>Enter the reference and private access token shown when you submitted your request.</p>
+
+              <form onSubmit={lookup} className="request-form">
+                <div className="field-group">
+                  <label htmlFor="track-reference">Support reference</label>
+                  <input
+                    id="track-reference"
+                    required
+                    className="form-field font-mono"
+                    value={reference}
+                    onChange={(event) => setReference(event.target.value)}
+                    placeholder="TWS-XXXXXXXXXX"
+                    autoComplete="off"
+                    spellCheck={false}
+                  />
+                </div>
+                <div className="field-group">
+                  <label htmlFor="track-token">Private access token</label>
+                  <input
+                    id="track-token"
+                    required
+                    className="form-field font-mono"
+                    value={token}
+                    onChange={(event) => setToken(event.target.value)}
+                    placeholder="Paste your private token"
+                    autoComplete="off"
+                    spellCheck={false}
+                  />
+                </div>
+                <div className="notice security-notice">
+                  <ShieldAlert size={18} />
+                  <span>Your access token works like a password. Do not share it with anyone you do not trust.</span>
+                </div>
+                {error && <p role="alert" className="form-error">{error}</p>}
+                <button disabled={busy} className="btn btn-primary w-full mt-5" type="submit">
+                  {busy ? <><LoaderCircle size={16} className="animate-spin" /> Checking</> : <><Search size={16} /> Check status</>}
+                </button>
+              </form>
+            </div>
+
+            {data && (
+              <div className="ticket-result" aria-live="polite">
+                <div className="ticket-result-heading">
+                  <div className="topic-icon"><ShieldCheck size={20} /></div>
+                  <div>
+                    <span className="eyebrow">Private ticket details</span>
+                    <h2>{data.subject}</h2>
+                  </div>
+                </div>
+                <div className="ticket-result-meta">
+                  <span>{data.reference} · {data.wallet}</span>
+                  <span className="ticket-status">{data.status.replaceAll("_", " ")}</span>
+                </div>
+                <p>Submitted: {new Date(data.createdAt).toLocaleString()}</p>
+                <Link href="/conversation" className="btn btn-primary mt-5">
+                  Continue conversation <ArrowUpRight size={15} />
+                </Link>
+                <small>Use the same reference and private token on the conversation page.</small>
+              </div>
+            )}
+          </div>
+
+          <aside className="request-aside" aria-label="Ticket access information">
+            <div className="request-aside-card aside-security">
+              <div className="aside-icon"><LockKeyhole size={20} /></div>
+              <h2>Keep access private</h2>
+              <p>Your reference and token are the keys to this conversation. Never send them in a public chat or email.</p>
+            </div>
+            <div className="request-aside-card">
+              <div className="aside-icon"><ShieldCheck size={20} /></div>
+              <h2>What you can do here</h2>
+              <ol className="aside-steps">
+                <li><span>1</span>Check the current status of your request.</li>
+                <li><span>2</span>Review the wallet and reference details.</li>
+                <li><span>3</span>Continue the conversation when you are ready.</li>
+              </ol>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+  );
+}

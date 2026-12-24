@@ -1,3 +1,37 @@
 import Link from "next/link";
-import {ArrowLeft,ArrowUpRight,BadgeCheck,BookOpen,MessageCircle,ShieldCheck} from "lucide-react";
-export default function SupportPage(){return <section className="section"><div className="container max-w-2xl"><Link href="/" className="inline-flex items-center gap-2 text-sm text-slate-500"><ArrowLeft size={16}/> Back</Link><div className="bg-[#eef4ff] text-[#101d36] border border-[#dce7fb] rounded-[28px] p-6 md:p-9 mt-6 min-h-[520px] shadow-sm"><div className="text-center font-bold text-lg mb-10">Help &amp; Support</div><Link href="/help" className="flex items-center justify-between py-5 border-b border-[#dce5f4]"><span className="flex items-center gap-3"><BookOpen size={18}/> Help Center</span><ArrowUpRight size={17}/></Link><Link href="/request" className="flex items-center justify-between py-5 border-b border-white/10"><span className="flex items-center gap-3"><MessageCircle size={18}/> Support</span><ArrowUpRight size={17}/></Link><div className="mt-8 rounded-2xl bg-white border border-[#dce5f4] p-5"><div className="flex items-center gap-3 font-semibold"><BadgeCheck size={19}/> Customer Service Verification Code</div><p className="text-sm text-slate-600 leading-6 mt-3">A private support reference code is issued when you open a request. Use it to identify your support conversation when returning to the website. It does not verify wallet ownership or authorize transactions.</p><Link href="/track" className="inline-flex items-center gap-2 text-sm text-blue-700 font-semibold mt-4">Find your support request <ArrowUpRight size={15}/></Link></div><Link href="/conversation" className="mt-5 flex items-center justify-between rounded-xl bg-white border border-[#dce5f4] p-4"><span className="flex items-center gap-3"><ShieldCheck size={18}/> Continue a conversation</span><ArrowUpRight size={17}/></Link></div><p className="text-xs text-slate-500 mt-5 text-center">Trustwalletsupport is an independent support resource and is not affiliated with Trust Wallet.</p></div></section>}
+import { ArrowLeft, ExternalLink, ShieldCheck } from "lucide-react";
+import { SupportMenu } from "@/components/support-menu";
+
+export default function SupportPage() {
+  return (
+    <section className="section support-page">
+      <div className="container support-page-grid">
+        <div className="support-page-copy">
+          <Link href="/" className="back-link"><ArrowLeft size={16} /> Back</Link>
+          <span className="eyebrow mt-7">Help &amp; Support</span>
+          <h1 className="section-title mt-4">A clear path to the right help.</h1>
+          <p className="muted mt-4">
+            Browse troubleshooting guides, submit a focused request, or pick up an existing
+            support conversation.
+          </p>
+          <div className="support-page-note">
+            <ShieldCheck size={19} />
+            <p>Never share your recovery phrase, private key, password, or one-time code with anyone claiming to provide support.</p>
+          </div>
+          <a
+            href="https://support.trustwallet.com/en/support/home"
+            target="_blank"
+            rel="noreferrer"
+            className="text-link mt-6"
+          >
+            Official Trust Wallet help centre <ExternalLink size={15} />
+          </a>
+        </div>
+        <SupportMenu />
+        <p className="support-page-disclaimer">
+          Trustwallet Support is an independent support resource and is not affiliated with Trust Wallet.
+        </p>
+      </div>
+    </section>
+  );
+}

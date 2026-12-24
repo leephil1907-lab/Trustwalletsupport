@@ -1,1 +1,317 @@
-"use client";import {useState,Suspense} from "react";import {useSearchParams} from "next/navigation";import {motion} from "framer-motion";import {ArrowLeft,ArrowRight,CheckCircle2,ShieldAlert,LoaderCircle,Copy} from "lucide-react";const wallets=["Trust Wallet","MetaMask","Coinbase Wallet","Phantom","Exodus","Other"];const topics=["Wallet access or recovery","Pending or missing transaction","Missing token or balance","Buy, sell or cash out","Swap or network fee","Staking or rewards","NFT or dApp connection","Security concern","Other"];function Form(){const params=useSearchParams();const[step,setStep]=useState(1),[wallet,setWallet]=useState(params.get("wallet")||"Trust Wallet"),[topic,setTopic]=useState(params.get("issue")||""),[email,setEmail]=useState(""),[subject,setSubject]=useState(""),[description,setDescription]=useState(""),[tx,setTx]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState(""),[result,setResult]=useState<{reference:string;accessToken:string;supportCode:string}|null>(null);async function send(){setBusy(true);setError("");try{const r=await fetch("/api/tickets",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({wallet,category:topic,email,subject,description,transactionHash:tx||undefined})});const data=await r.json();if(!r.ok)throw new Error(data.error||"Unable to submit request.");setResult(data)}catch(e){setError(e instanceof Error?e.message:"Request failed. Try again.")}finally{setBusy(false)}}if(result)return <div className="max-w-xl mx-auto bg-white border border-blue-100 rounded-3xl p-7 text-center"><div className="topic-icon mx-auto"><CheckCircle2/></div><h2 className="text-2xl font-extrabold mt-5">Request received</h2><p className="text-sm text-slate-500 mt-2">Save these details. Your private access token and customer service code are shown only once. Save them securely.</p><div className="text-left bg-slate-50 rounded-xl p-4 mt-6"><div className="text-xs text-slate-500">Reference</div><div className="font-mono font-bold mt-1">{result.reference}</div><div className="text-xs text-slate-500 mt-4">Customer Service Verification Code</div><div className="font-mono text-2xl font-extrabold tracking-[.2em] mt-1">{result.supportCode}</div><div className="text-[11px] text-slate-500 mt-1">Identifies this support conversation. It does not verify wallet ownership.</div><div className="text-xs text-slate-500 mt-4">Private access token</div><div className="font-mono text-xs break-all mt-1">{result.accessToken}</div><button className="text-sm text-blue-700 font-bold mt-4 inline-flex gap-2" onClick={()=>navigator.clipboard.writeText("Reference: "+result.reference+"\nCustomer service code: "+result.supportCode+"\nAccess token: "+result.accessToken)}><Copy size={14}/> Copy tracking details</button></div><p className="text-xs text-slate-500 mt-5">Keep the token private. Anyone with it may be able to view your ticket.</p><a href="/conversation" className="btn btn-primary w-full mt-5">Open your support conversation <ArrowRight size={15}/></a></div>;return <div className="max-w-2xl mx-auto"><div className="flex justify-between mb-7"><span className="text-xs uppercase tracking-widest text-blue-700 font-extrabold">Support request</span><span className="text-xs text-slate-400">Step {step} of 2</span></div><div className="h-1.5 bg-slate-100 rounded-full mb-8 overflow-hidden"><motion.div className="h-full bg-blue-500" animate={{width:step===1?"50%":"100%"}}/></div><div className="bg-white border border-slate-200 rounded-3xl p-6 md:p-9 shadow-sm">{step===1?<motion.div key="a" initial={{opacity:0,x:15}} animate={{opacity:1,x:0}}><h1 className="text-2xl md:text-3xl font-extrabold">What do you need help with?</h1><p className="text-sm text-slate-500 mt-2">Choose your wallet and issue to route the request.</p><label className="block text-sm font-bold mt-7 mb-2">Wallet</label><select className="form-field" value={wallet} onChange={e=>setWallet(e.target.value)}>{wallets.map(x=><option key={x}>{x}</option>)}</select><label className="block text-sm font-bold mt-5 mb-2">Issue type</label><div className="grid sm:grid-cols-2 gap-2">{topics.map(x=><button type="button" onClick={()=>setTopic(x)} key={x} className={"text-left text-sm p-3 rounded-xl border transition "+(topic===x?"border-blue-500 bg-blue-50":"border-slate-200 hover:border-blue-300")}>{x}</button>)}</div><button disabled={!topic} onClick={()=>setStep(2)} className="btn btn-primary w-full mt-7 disabled:opacity-40">Continue <ArrowRight size={16}/></button></motion.div>:<motion.div key="b" initial={{opacity:0,x:15}} animate={{opacity:1,x:0}}><button onClick={()=>setStep(1)} className="text-xs font-bold text-slate-500 flex items-center gap-2 mb-5"><ArrowLeft size={14}/> Back</button><h1 className="text-2xl md:text-3xl font-extrabold">Tell us what happened.</h1><p className="text-sm text-slate-500 mt-2">Do not include wallet secrets.</p><form onSubmit={e=>{e.preventDefault();send()}} className="mt-7 grid gap-4"><div><label className="text-sm font-bold block mb-2">Email address</label><input className="form-field" type="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></div><div><label className="text-sm font-bold block mb-2">Short summary</label><input className="form-field" required minLength={5} maxLength={120} value={subject} onChange={e=>setSubject(e.target.value)} placeholder="e.g. USDT transfer is still pending"/></div><div><label className="text-sm font-bold block mb-2">Describe the issue</label><textarea className="form-field min-h-32 resize-y" required minLength={20} maxLength={5000} value={description} onChange={e=>setDescription(e.target.value)} placeholder="What were you trying to do? What happened? Include network and approximate time if relevant."/></div><div><label className="text-sm font-bold block mb-2">Transaction hash (optional)</label><input className="form-field font-mono text-xs" maxLength={180} value={tx} onChange={e=>setTx(e.target.value)} placeholder="Public transaction ID only"/></div><div className="notice text-xs flex gap-2"><ShieldAlert size={17} className="shrink-0"/>Never enter your recovery phrase, private key, password, one-time code or connect/sign with your wallet for support.</div>{error&&<p role="alert" className="text-sm text-red-600">{error}</p>}<button disabled={busy} className="btn btn-primary w-full disabled:opacity-60">{busy?<><LoaderCircle size={16} className="animate-spin"/> Sending</>:"Submit support request"}</button></form></motion.div>}</div><p className="text-xs text-center text-slate-400 mt-5">Independent support resource. For official Trust Wallet assistance, use <a className="underline" href="https://support.trustwallet.com/en/support/home" target="_blank" rel="noreferrer">the official help centre</a>.</p></div>}export default function RequestPage(){return <section className="section"><div className="container"><Suspense fallback={<div className="text-center py-20">Loading support form…</div>}><Form/></Suspense></div></section>}
+"use client";
+
+import Link from "next/link";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { motion } from "framer-motion";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  Copy,
+  LifeBuoy,
+  LoaderCircle,
+  LockKeyhole,
+  ShieldAlert,
+  ShieldCheck,
+} from "lucide-react";
+import {
+  normalizeSupportTopic,
+  normalizeWallet,
+  supportTopics,
+  walletOptions,
+  type WalletOption,
+} from "@/lib/support-options";
+
+type TicketResult = {
+  reference: string;
+  accessToken: string;
+  supportCode: string;
+};
+
+function Form() {
+  const params = useSearchParams();
+  const walletParam = params.get("wallet");
+  const issueParam = params.get("issue");
+  const [step, setStep] = useState(1);
+  const [wallet, setWallet] = useState<WalletOption>(() => normalizeWallet(walletParam));
+  const [topic, setTopic] = useState(() => normalizeSupportTopic(issueParam));
+  const [email, setEmail] = useState("");
+  const [subject, setSubject] = useState("");
+  const [description, setDescription] = useState("");
+  const [transactionHash, setTransactionHash] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [result, setResult] = useState<TicketResult | null>(null);
+
+  useEffect(() => {
+    setWallet(normalizeWallet(walletParam));
+    setTopic(normalizeSupportTopic(issueParam));
+  }, [walletParam, issueParam]);
+
+  async function send() {
+    if (!topic) {
+      setError("Choose an issue type before continuing.");
+      setStep(1);
+      return;
+    }
+
+    const cleanEmail = email.trim();
+    const cleanSubject = subject.trim();
+    const cleanDescription = description.trim();
+    if (!cleanEmail) {
+      setError("Enter your email address.");
+      return;
+    }
+    if (cleanSubject.length < 5 || cleanDescription.length < 20) {
+      setError("Add a short summary and a description of at least 20 characters.");
+      return;
+    }
+
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/tickets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          wallet,
+          category: topic,
+          email: cleanEmail,
+          subject: cleanSubject,
+          description: cleanDescription,
+          transactionHash: transactionHash.trim() || undefined,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to submit request.");
+      setResult(data);
+      setCopied(false);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Request failed. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function copyDetails() {
+    if (!result) return;
+    setError("");
+    const details = [
+      `Reference: ${result.reference}`,
+      `Customer service code: ${result.supportCode}`,
+      `Access token: ${result.accessToken}`,
+    ].join("\n");
+    try {
+      await navigator.clipboard.writeText(details);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2500);
+    } catch {
+      setError("Copy is unavailable in this browser. Select the details above to save them.");
+    }
+  }
+
+  if (result) {
+    return (
+      <div className="request-success">
+        <div className="success-icon"><CheckCircle2 size={28} /></div>
+        <span className="eyebrow">Request received</span>
+        <h1>Your support request is ready.</h1>
+        <p>Save these details securely. Your private access token and customer service code are shown only once.</p>
+
+        <div className="success-details">
+          <div className="success-detail">
+            <span>Reference</span>
+            <strong>{result.reference}</strong>
+          </div>
+          <div className="success-detail">
+            <span>Customer Service Verification Code</span>
+            <strong className="success-code">{result.supportCode}</strong>
+            <small>Identifies this conversation; it does not verify wallet ownership.</small>
+          </div>
+          <div className="success-detail">
+            <span>Private access token</span>
+            <strong className="success-token">{result.accessToken}</strong>
+          </div>
+        </div>
+
+        <button type="button" className="btn btn-dark success-copy" onClick={copyDetails}>
+          {copied ? <Check size={16} /> : <Copy size={16} />}
+          {copied ? "Copied to clipboard" : "Copy tracking details"}
+        </button>
+        {error && <p role="alert" className="form-error">{error}</p>}
+        <Link href="/conversation" className="btn btn-primary w-full mt-5">
+          Open your support conversation <ArrowRight size={16} />
+        </Link>
+        <p className="success-note">Use the reference and private token above to open the conversation. Keep the token private.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="request-layout">
+      <div className="request-main">
+        <div className="request-progress">
+          <span>Support request</span>
+          <span>Step {step} of 2</span>
+        </div>
+        <div className="request-progress-track" aria-hidden="true">
+          <motion.div animate={{ width: step === 1 ? "50%" : "100%" }} />
+        </div>
+
+        <div className="request-card">
+          {step === 1 ? (
+            <motion.div key="issue" initial={{ opacity: 0, x: 15 }} animate={{ opacity: 1, x: 0 }}>
+              <span className="eyebrow">Let’s get started</span>
+              <h1>What do you need help with?</h1>
+              <p>Choose your wallet and issue to route the request.</p>
+
+              <div className="field-group">
+                <label htmlFor="support-wallet">Wallet</label>
+                <select
+                  id="support-wallet"
+                  className="form-field"
+                  value={wallet}
+                  onChange={(event) => setWallet(event.target.value as WalletOption)}
+                >
+                  {walletOptions.map((option) => <option key={option}>{option}</option>)}
+                </select>
+              </div>
+
+              <fieldset className="issue-fieldset">
+                <legend>Issue type</legend>
+                <div className="issue-options">
+                  {supportTopics.map((option) => (
+                    <button
+                      type="button"
+                      key={option.value}
+                      aria-pressed={topic === option.value}
+                      onClick={() => setTopic(option.value)}
+                      className={topic === option.value ? "selected" : ""}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+
+              <button
+                type="button"
+                disabled={!topic}
+                onClick={() => { setError(""); setStep(2); }}
+                className="btn btn-primary w-full mt-7"
+              >
+                Continue <ArrowRight size={16} />
+              </button>
+            </motion.div>
+          ) : (
+            <motion.div key="details" initial={{ opacity: 0, x: 15 }} animate={{ opacity: 1, x: 0 }}>
+              <button type="button" onClick={() => setStep(1)} className="back-button">
+                <ArrowLeft size={14} /> Back
+              </button>
+              <span className="eyebrow">Tell us what happened</span>
+              <h1>A few details will help.</h1>
+              <p>Include the network and approximate time if they are relevant.</p>
+
+              <form onSubmit={(event) => { event.preventDefault(); void send(); }} className="request-form">
+                <div className="field-group">
+                  <label htmlFor="support-email">Email address</label>
+                  <input
+                    id="support-email"
+                    className="form-field"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    maxLength={254}
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    placeholder="you@example.com"
+                  />
+                </div>
+                <div className="field-group">
+                  <label htmlFor="support-subject">Short summary</label>
+                  <input
+                    id="support-subject"
+                    className="form-field"
+                    required
+                    minLength={5}
+                    maxLength={120}
+                    value={subject}
+                    onChange={(event) => setSubject(event.target.value)}
+                    placeholder="e.g. USDT transfer is still pending"
+                  />
+                </div>
+                <div className="field-group">
+                  <label htmlFor="support-description">Describe the issue</label>
+                  <textarea
+                    id="support-description"
+                    className="form-field"
+                    required
+                    minLength={20}
+                    maxLength={5000}
+                    value={description}
+                    onChange={(event) => setDescription(event.target.value)}
+                    placeholder="What were you trying to do? What happened?"
+                  />
+                </div>
+                <div className="field-group">
+                  <label htmlFor="support-transaction">Transaction hash <span>(optional)</span></label>
+                  <input
+                    id="support-transaction"
+                    className="form-field font-mono"
+                    maxLength={180}
+                    value={transactionHash}
+                    onChange={(event) => setTransactionHash(event.target.value)}
+                    placeholder="Public transaction ID only"
+                  />
+                </div>
+
+                <div className="notice security-notice">
+                  <ShieldAlert size={18} />
+                  <span>Never enter your recovery phrase, private key, password, or one-time code. Do not connect or sign with your wallet for support.</span>
+                </div>
+                {error && <p role="alert" className="form-error">{error}</p>}
+                <button disabled={busy} className="btn btn-primary w-full" type="submit">
+                  {busy ? <><LoaderCircle size={16} className="animate-spin" /> Sending</> : "Submit support request"}
+                </button>
+              </form>
+            </motion.div>
+          )}
+        </div>
+        <p className="request-disclaimer">Independent support resource. For official Trust Wallet assistance, use the <a href="https://support.trustwallet.com/en/support/home" target="_blank" rel="noreferrer">official help centre</a>.</p>
+      </div>
+
+      <aside className="request-aside" aria-label="Support safety information">
+        <div className="request-aside-card aside-security">
+          <div className="aside-icon"><ShieldCheck size={20} /></div>
+          <h2>Keep your wallet safe</h2>
+          <p>Support never needs your recovery phrase, private key, password, or one-time code.</p>
+          <span><LockKeyhole size={14} /> Your details stay private</span>
+        </div>
+        <div className="request-aside-card">
+          <div className="aside-icon"><LifeBuoy size={20} /></div>
+          <h2>What happens next</h2>
+          <ol className="aside-steps">
+            <li><span>1</span>Your request is saved with a private reference.</li>
+            <li><span>2</span>Save the access token shown on the next screen.</li>
+            <li><span>3</span>Return to your conversation to follow replies.</li>
+          </ol>
+        </div>
+      </aside>
+    </div>
+  );
+}
+
+export default function RequestPage() {
+  return (
+    <section className="section request-page">
+      <div className="container">
+        <Suspense fallback={<div className="request-loading">Loading support form…</div>}>
+          <Form />
+        </Suspense>
+      </div>
+    </section>
+  );
+}
