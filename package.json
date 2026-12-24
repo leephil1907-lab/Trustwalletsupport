@@ -19,13 +19,13 @@
     "react-dom": "^19.1.0",
     "zod": "^4.1.0",
     "@tailwindcss/postcss": "^4.1.0",
-    "tailwindcss": "^4.1.0"
-  },
-  "devDependencies": {
+    "tailwindcss": "^4.1.0",
     "@types/node": "^20.17.6",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "prisma": "^6.19.0",
     "typescript": "^5.9.0"
+  },
+  "devDependencies": {
+    "prisma": "^6.19.0"
   }
 }
